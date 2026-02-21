@@ -1,8 +1,9 @@
 // GitHub file fetching service
 export interface GitHubFileResult {
+  error?: string;
   success: boolean;
   content?: string;
-  error?: string;
+  // baseUrl removed - branch will be tried dynamically
   filename: string;
 }
 
@@ -19,14 +20,13 @@ export function parseGitHubUrl(url: string): GitHubRepoInfo | null {
     // https://github.com/username/reponame.git
     const cleanUrl = url.replace(/\.git$/, '');
     const match = cleanUrl.match(/github\.com\/([^\/]+)\/([^\/]+)/);
-    
     if (!match) return null;
     
     const [, owner, repo] = match;
     return {
       owner,
       repo,
-      baseUrl: `https://raw.githubusercontent.com/${owner}/${repo}/main`
+      baseUrl: `https://raw.githubusercontent.com/${owner}/${repo}`
     };
   } catch (error) {
     return null;
@@ -34,38 +34,39 @@ export function parseGitHubUrl(url: string): GitHubRepoInfo | null {
 }
 
 export async function fetchGitHubFile(repoInfo: GitHubRepoInfo, filename: string): Promise<GitHubFileResult> {
-  try {
-    const fileUrl = `${repoInfo.baseUrl}/${filename}`;
-    const response = await fetch(fileUrl);
-    
-    if (!response.ok) {
-      if (response.status === 404) {
+  const branchesToTry = ['main', 'master', 'develop', 'gh-pages'];
+  for (const branch of branchesToTry) {
+    try {
+      const fileUrl = `https://raw.githubusercontent.com/${repoInfo.owner}/${repoInfo.repo}/${branch}/${filename}`;
+      const response = await fetch(fileUrl);
+
+      if (!response.ok) {
+        // try next branch on 404
+        if (response.status === 404) continue;
         return {
           success: false,
-          error: `File "${filename}" not found in repository. Please make sure the file exists in your main branch.`,
+          error: `Failed to fetch "${filename}" from branch ${branch}: ${response.status} ${response.statusText}`,
           filename
         };
       }
+
+      const content = await response.text();
+      return { success: true, content, filename };
+    } catch (error) {
+      // network error - return immediately
       return {
         success: false,
-        error: `Failed to fetch "${filename}": ${response.status} ${response.statusText}`,
+        error: `Network error while fetching "${filename}": ${error instanceof Error ? error.message : 'Unknown error'}`,
         filename
       };
     }
-    
-    const content = await response.text();
-    return {
-      success: true,
-      content,
-      filename
-    };
-  } catch (error) {
-    return {
-      success: false,
-      error: `Network error while fetching "${filename}": ${error instanceof Error ? error.message : 'Unknown error'}`,
-      filename
-    };
   }
+
+  return {
+    success: false,
+    error: `File "${filename}" not found in any common branches (main/master/develop/gh-pages). Please verify the repository and file path.`,
+    filename
+  };
 }
 
 export async function fetchMultipleFiles(repoUrl: string, filenames: string[]): Promise<{

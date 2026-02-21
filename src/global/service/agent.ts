@@ -1,33 +1,50 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
+// Use Ollama with qwen3.5:cloud model
+// Make sure Ollama service is running: ollama serve (in background/different terminal)
+const OLLAMA_ENDPOINT = 'http://localhost:11434/api/generate';
+// Use Vite env variable `VITE_OLLAMA_MODEL` in the browser; fallback to qwen3.5:cloud
+const OLLAMA_MODEL = (import.meta.env.VITE_OLLAMA_MODEL as string) || 'qwen3.5:cloud';
 
-const getApiKey = () => {
-    const apiKey = localStorage.getItem('geminiApiKey');
-    if (!apiKey) {
-        throw new Error('Gemini API key not found in localStorage. Please set the "geminiApiKey" key.');
-    }
-    return apiKey;
-};
-
+// Simple Ollama request helper
 export const getResponseForGivenPrompt = async (
-    systemPrompt: string,
-    userPrompt: string
+  systemPrompt: string,
+  userPrompt: string
 ): Promise<string> => {
-    try {
-        const apiKey = getApiKey();
-        const genAI = new GoogleGenerativeAI(apiKey);
-        const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+  try {
+    const fullPrompt = `${systemPrompt}\n\nUser: ${userPrompt}\n\nAssistant:`;
 
-        // Combine system prompt and user prompt
-        const fullPrompt = `${systemPrompt}\n\nUser: ${userPrompt}\n\nAssistant:`;
+    const resp = await fetch(OLLAMA_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: OLLAMA_MODEL,
+        prompt: fullPrompt,
+        stream: false,
+        temperature: 0.2
+      })
+    });
 
-        const result = await model.generateContent(fullPrompt);
-        const response = await result.response;
-        const text = await response.text();
-        return text;
-    } catch (error) {
-        console.error("Error getting AI response:", error);
-        throw new Error("Sorry, I couldn't process your request. Please make sure your API key is set correctly in localStorage with the key 'geminiApiKey'.");
+    if (!resp.ok) {
+      const body = await resp.text().catch(() => '');
+      if (resp.status === 404) {
+        throw new Error(`Model '${OLLAMA_MODEL}' not found in Ollama. Available models: qwen:7b, qwen:4b, mistral, neural-chat, llama2. Run 'ollama pull qwen:7b' to install.`);
+      }
+      throw new Error(`Ollama API error ${resp.status}: ${body}`);
     }
+
+    const data = await resp.json();
+
+    // Ollama returns response in 'response' field
+    if (data.response && typeof data.response === 'string') {
+      return data.response;
+    }
+
+    return JSON.stringify(data);
+  } catch (error) {
+    console.error('Error getting Ollama response:', error);
+    throw new Error("Sorry, couldn't connect to Ollama. Make sure Ollama is running on http://localhost:11434 with qwen3.5:397b model loaded.");
+  }
 };
 
 /**

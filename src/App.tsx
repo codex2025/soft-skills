@@ -5,8 +5,11 @@ function App() {
   const { currentPage } = usePageNavigation();
 
   const pageComponent = routes[currentPage] || <div>Page not found</div>;
+  
+  console.log('Current page:', currentPage);
+  console.log('Page component:', pageComponent);
 
-  return <div>{pageComponent}</div>;
+  return <div style={{ minHeight: '100vh', backgroundColor: '#f5f5f5' }}>{pageComponent}</div>;
 }
 
 export default App;

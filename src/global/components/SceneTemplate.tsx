@@ -5,6 +5,7 @@ import MailConversation from "./MailConversation";
 import { Mail, Github, ExternalLink } from "lucide-react";
 import { usePageNavigation } from "../hooks/navigation";
 import { fetchMultipleFiles, getSavedRepoUrl } from "../service/github";
+import { useAnalyticsStore } from "../store/analyticsStore";
 
 export type SceneInputField = {
   label: string;
@@ -85,6 +86,12 @@ function SceneTemplate({
     }
   }, [sceneId]);
 
+  // Start task timer on component mount
+  useEffect(() => {
+    const { startTask } = useAnalyticsStore.getState();
+    startTask();
+  }, []);
+
   const handleComplete = () => setShowTask(true);
 
   const handleSubmit = async () => {
@@ -95,9 +102,15 @@ function SceneTemplate({
 
     setIsSubmitting(true);
     setFetchErrors([]);
+    
+    const { recordTaskCompletion, addProjectLink, addAchievement, portfolio } = useAnalyticsStore.getState();
+    
     try {
       // Save the repo URL globally
       saveGlobalRepoUrl(githubUrl);
+      
+      // Add GitHub repo to portfolio
+      addProjectLink(githubUrl);
       
       // Get filenames to fetch
       const filenames = inputFields.map(field => field.filename);
@@ -141,8 +154,36 @@ function SceneTemplate({
       setMailConvo([...mailConvo, userMail, aiMail]);
       setIsDrawerOpen(true);
       
-      const allCorrectNow = aiMail.body.includes('Great job! Both files meet our standards') || aiMail.body.includes('Congratulations!');
-      setAllCorrect(allCorrectNow);
+      // Prefer structured flag from the AI mail if available, otherwise fallback to parsing the body
+      const allCorrectNow = (aiMail && (aiMail.allCorrect === true)) || (aiMail.body && (aiMail.body.includes('Great job! Both files meet our standards') || aiMail.body.includes('Congratulations!')));
+      setAllCorrect(Boolean(allCorrectNow));
+      
+      // ANALYTICS: Record task completion
+      const taskScore = allCorrectNow ? 95 : 70; // Adjust based on AI feedback
+      
+      recordTaskCompletion({
+        sceneId,
+        sceneName: title,
+        taskName: objective,
+        submittedAt: new Date().toISOString(),
+        score: taskScore,
+        attempts: 1, // Track this with state if you want retry functionality
+        timeSpent: 0, // Will be calculated by store
+        feedback: aiMail.body,
+        strengths: extractStrengths(aiMail.body),
+        improvements: extractImprovements(aiMail.body),
+        codeQuality: taskScore,
+        technicalSkills: getTechnicalSkillsForScene(sceneId),
+        softSkills: getSoftSkillsForScene(sceneId)
+      });
+
+      // Check for achievements
+      if (allCorrectNow) {
+        checkAndAwardAchievements(sceneId, portfolio, addAchievement);
+      } else {
+        // If not all correct, ensure drawer remains open so user can see feedback
+        setIsDrawerOpen(true);
+      }
       
     } catch (error) {
       setFetchErrors([`Error: ${error instanceof Error ? error.message : 'Unknown error occurred'}`]);
@@ -354,3 +395,112 @@ function SceneTemplate({
 }
 
 export default SceneTemplate;
+
+// Helper functions for analytics
+function extractStrengths(feedback: string): string[] {
+  const strengths: string[] = [];
+  const strengthSection = feedback.match(/Strengths?:?\s*\n([\s\S]*?)(?:\n\n|Areas? for|Improvements?|$)/i);
+  if (strengthSection) {
+    const lines = strengthSection[1].split('\n');
+    lines.forEach(line => {
+      const match = line.match(/^[•\-*]\s*(.+)/);
+      if (match) strengths.push(match[1].trim());
+    });
+  }
+  return strengths.length > 0 ? strengths : ['Submitted work successfully'];
+}
+
+function extractImprovements(feedback: string): string[] {
+  const improvements: string[] = [];
+  const improvementSection = feedback.match(/Areas? for Improvement:?\s*\n([\s\S]*?)(?:\n\n|$)/i);
+  if (improvementSection) {
+    const lines = improvementSection[1].split('\n');
+    lines.forEach(line => {
+      const match = line.match(/^[•\-*]\s*(.+)/);
+      if (match) improvements.push(match[1].trim());
+    });
+  }
+  return improvements;
+}
+
+function getTechnicalSkillsForScene(sceneId: string): string[] {
+  const skillMap: Record<string, string[]> = {
+    scene1: ['Professional Communication', 'Resume Writing'],
+    scene2: ['Git', 'GitHub', 'Version Control', 'Project Setup'],
+    scene3: ['HTML', 'CSS', 'Frontend Development', 'Web Design'],
+    scene4: ['JavaScript', 'Form Validation', 'DOM Manipulation', 'Client-Side Programming'],
+    scene5: ['Flask', 'Python', 'Backend Development', 'API Development', 'Web Frameworks'],
+    scene6: ['SQLite', 'Database Design', 'SQL', 'Data Modeling'],
+    scene7: ['Data Validation', 'Error Handling', 'Database Operations', 'CRUD'],
+    scene8: ['Full-Stack Development', 'API Integration', 'Fetch API', 'Frontend-Backend Communication']
+  };
+  return skillMap[sceneId] || [];
+}
+
+function getSoftSkillsForScene(sceneId: string): string[] {
+  const skillMap: Record<string, string[]> = {
+    scene1: ['Professional Communication', 'Resume Writing', 'Application Skills'],
+    scene2: ['Attention to Detail', 'Following Instructions', 'Documentation'],
+    scene3: ['Design Thinking', 'User Experience Awareness', 'Creativity'],
+    scene4: ['Problem Solving', 'Critical Thinking', 'Debugging'],
+    scene5: ['System Architecture', 'Integration Skills', 'Planning'],
+    scene6: ['Data Management', 'Organization', 'Strategic Thinking'],
+    scene7: ['Quality Assurance', 'Testing Mindset', 'Precision'],
+    scene8: ['Project Completion', 'Full-Stack Thinking', 'Integration']
+  };
+  return skillMap[sceneId] || [];
+}
+
+function checkAndAwardAchievements(sceneId: string, portfolio: any, addAchievement: any) {
+  const achievementMap: Record<string, any> = {
+    scene2: {
+      id: 'git-master',
+      title: 'Git Master',
+      description: 'Successfully set up Git repository and version control',
+      icon: '🔧',
+      earnedAt: new Date().toISOString()
+    },
+    scene3: {
+      id: 'css-wizard',
+      title: 'CSS Wizard',
+      description: 'Created beautiful and responsive web design',
+      icon: '🎨',
+      earnedAt: new Date().toISOString()
+    },
+    scene4: {
+      id: 'javascript-ninja',
+      title: 'JavaScript Ninja',
+      description: 'Implemented client-side validation like a pro',
+      icon: '⚡',
+      earnedAt: new Date().toISOString()
+    },
+    scene5: {
+      id: 'backend-hero',
+      title: 'Backend Hero',
+      description: 'Built powerful backend APIs with Python',
+      icon: '🚀',
+      earnedAt: new Date().toISOString()
+    },
+    scene6: {
+      id: 'database-architect',
+      title: 'Database Architect',
+      description: 'Designed efficient database schemas',
+      icon: '🏗️',
+      earnedAt: new Date().toISOString()
+    },
+    scene8: {
+      id: 'full-stack-hero',
+      title: 'Full-Stack Hero',
+      description: 'Completed full-stack integration successfully',
+      icon: '🏆',
+      earnedAt: new Date().toISOString()
+    }
+  };
+
+  if (achievementMap[sceneId] && portfolio) {
+    const alreadyEarned = portfolio.achievements.some((a: any) => a.id === achievementMap[sceneId].id);
+    if (!alreadyEarned) {
+      addAchievement(achievementMap[sceneId]);
+    }
+  }
+}

@@ -33,6 +33,8 @@ Team Lead, VelsyMedia`;
     recipientName: "You",
     timestamp,
     body,
+    // flag used by SceneTemplate to determine if user can proceed
+    allCorrect,
     attachments: [],
     isFromMe: false
   }];

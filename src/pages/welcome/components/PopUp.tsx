@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAnalyticsStore } from "../../../global/store/analyticsStore";
 
 interface PopUpProps {
   onClose?: () => void;
@@ -7,11 +8,11 @@ interface PopUpProps {
 const PopUp: React.FC<PopUpProps> = ({ onClose }) => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [apiKey, setApiKey] = useState("");
   const [error, setError] = useState("");
+  const { initializePortfolio } = useAnalyticsStore();
 
   const handleSubmit = () => {
-    if (!name || !email || !apiKey) {
+    if (!name || !email) {
       setError("Please complete all fields to proceed with your application.");
       return;
     }
@@ -19,7 +20,9 @@ const PopUp: React.FC<PopUpProps> = ({ onClose }) => {
     // In a real application, you would use:
     localStorage.setItem("userName", name);
     localStorage.setItem("userEmail", email);
-    localStorage.setItem("geminiApiKey", apiKey);
+
+    // Initialize portfolio tracking
+    initializePortfolio(name, email);
     
     if (onClose) onClose();
   };
@@ -86,21 +89,7 @@ const PopUp: React.FC<PopUpProps> = ({ onClose }) => {
               </p>
             </div>
 
-            <div>
-              <label className="block font-sans font-semibold text-gray-900 mb-2 text-sm">
-                Gemini AI API Key <span className="text-red-600">*</span>
-              </label>
-              <input 
-                type="password"
-                value={apiKey} 
-                onChange={e => setApiKey(e.target.value)}
-                className="w-full border-2 border-gray-300 focus:border-gray-900 px-4 py-3 font-sans text-gray-900 placeholder-gray-400 transition-all duration-300 focus:outline-none bg-gray-50 focus:bg-white"
-                placeholder="Enter your Gemini AI API key"
-              />
-              <p className="text-xs text-gray-500 font-sans mt-1">
-                This will enable your AI-powered assistant during the simulation.
-              </p>
-            </div>
+
           </div>
 
           {/* Error Message */}

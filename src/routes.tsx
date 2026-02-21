@@ -8,6 +8,7 @@ import Scene5Page from "./pages/scene5/scene5Page";
 import Scene6Page from "./pages/scene6/scene6Page";
 import Scene7Page from "./pages/scene7/scene7Page";
 import Scene8Page from "./pages/scene8/scene8Page";
+import PortfolioPage from "./pages/portfolio/PortfolioPage";
 
 const routes: Record<string, React.ReactElement> = {
   welcome: <WelcomePage />,
@@ -18,7 +19,8 @@ const routes: Record<string, React.ReactElement> = {
   scene5: <Scene5Page />,
   scene6: <Scene6Page />,
   scene7: <Scene7Page />,
-  scene8: <Scene8Page />
+  scene8: <Scene8Page />,
+  portfolio: <PortfolioPage />
 };
 
 export default routes;

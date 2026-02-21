@@ -146,15 +146,28 @@ function Scene8Page() {
       objective="Complete the full-stack implementation by connecting the frontend form to the Flask backend API with proper response handling and user feedback."
       sceneId="scene8"
     >
-      <p className="text-sm text-gray-700 mb-4">
-        Congratulations! You have successfully completed Chapter 2: Backend with Database. Your full-stack support portal is now complete!
-      </p>
-      <button
-        onClick={() => navigateToScene("welcome")}
-        className="bg-green-600 text-white px-6 py-3 text-sm font-medium rounded-lg hover:bg-green-700 transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
-      >
-        Continue to Next Chapter
-      </button>
+      <div className="space-y-4">
+        <p className="text-sm text-gray-700 mb-4">
+          Congratulations! You have successfully completed all scenes of the VelsyMedia Junior Developer Simulation!
+        </p>
+        <p className="text-sm text-gray-700 mb-4">
+          Your full-stack support portal is now complete. View your professional portfolio to see all the skills you've acquired and the achievements you've earned throughout your journey.
+        </p>
+        <div className="flex gap-4">
+          <button
+            onClick={() => navigateToScene("portfolio")}
+            className="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-8 py-3 text-lg font-bold rounded-lg hover:from-purple-700 hover:to-blue-700 transition-all transform hover:scale-105 shadow-lg"
+          >
+            🎉 Generate Your Professional Portfolio
+          </button>
+          <button
+            onClick={() => navigateToScene("welcome")}
+            className="bg-gray-600 text-white px-6 py-3 text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors"
+          >
+            Back to Home
+          </button>
+        </div>
+      </div>
     </SceneTemplate>
   );
 }
