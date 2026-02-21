@@ -61,7 +61,8 @@ export async function isAnswerCorrect(userCode: string, expectedLogic: string): 
       review: 'No code or expected logic provided. Please submit your solution for review.'
     };
   }
-  const systemPrompt = `You are a senior team leader reviewing a junior developer's code submission. Your job is to check if the user's program logic is correct and meets the expected requirements. Focus on whether the code works as intended, not on minor style issues. Reply ONLY in the following JSON format:\n{\n  \"result\": \"correct\" or \"wrong\",\n  \"review\": \"<short feedback as a team leader>\"\n}\nIf the code is correct, appreciate the developer. If not, provide constructive suggestions to improve.`;
+  // Simplified prompt for AI evaluation
+  const systemPrompt = `Evaluate if the user's code meets the expected requirements. Reply ONLY in this JSON format:\n{\n  "result": "correct" or "wrong",\n  "review": "<brief feedback>"\n}`;
   const userPrompt = `User's code:\n${userCode}\n\nExpected logic/behavior:\n${expectedLogic}`;
   const response = await getResponseForGivenPrompt(systemPrompt, userPrompt);
   let cleanedResponse = response.trim();

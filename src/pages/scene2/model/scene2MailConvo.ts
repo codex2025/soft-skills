@@ -26,7 +26,7 @@ Priya Sharma
 Team Lead, VelsyMedia`;
 
   return [{
-    id: 1,
+    id: Date.now(),
     sender: "priya.sharma@velsymedia.in",
     senderName: "Priya Sharma",
     recipient: "you@email.com",
